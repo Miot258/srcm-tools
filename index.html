@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>租房中介客户跟踪系统</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <header class="header">
+        <div class="header-content">
+            <h1 class="header-title">客户总览</h1>
+            <div class="header-actions">
+                <button class="header-btn" onclick="exportToExcel()">
+                    <i class="fas fa-download"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 搜索栏 -->
+    <div class="search-section">
+        <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" id="searchInput" placeholder="输入关键字搜索" onkeyup="filterCustomers()">
+        </div>
+    </div>
+
+    <!-- 筛选标签栏 -->
+    <div class="filter-tabs">
+        <div class="filter-tab" data-status="" onclick="toggleStatusDropdown()">
+            <span class="tab-label">状态</span>
+            <i class="fas fa-chevron-down"></i>
+        </div>
+        <div class="filter-tab" data-type="" onclick="toggleTypeFilter()" style="display: none;">
+            <span class="tab-label">类型</span>
+            <i class="fas fa-chevron-down"></i>
+        </div>
+        <div class="filter-tab" data-priority="" onclick="togglePriorityFilter()" style="display: none;">
+            <span class="tab-label">紧急程度</span>
+            <i class="fas fa-chevron-down"></i>
+        </div>
+    </div>
+
+    <!-- 统计卡片 -->
+    <div class="stats-section">
+        <div class="stat-card" onclick="setStatusFilter('')">
+            <div class="stat-number" id="totalCount">0</div>
+            <div class="stat-label">全部客户</div>
+        </div>
+        <div class="stat-card" onclick="setStatusFilter('跟进中')">
+            <div class="stat-number" id="activeCount">0</div>
+            <div class="stat-label">跟进中</div>
+        </div>
+        <div class="stat-card" onclick="setStatusFilter('已租')">
+            <div class="stat-number" id="completedCount">0</div>
+            <div class="stat-label">已完成</div>
+        </div>
+    </div>
+
+    <!-- 客户列表 -->
+    <div class="customer-list" id="customerList">
+        <!-- 客户卡片将在这里动态生成 -->
+    </div>
+
+    <!-- 空状态 -->
+    <div id="emptyState" class="empty-state" style="display: none;">
+        <div class="empty-icon">
+            <i class="fas fa-users"></i>
+        </div>
+        <div class="empty-text">暂无客户数据</div>
+        <div class="empty-desc">点击右下角按钮添加客户</div>
+    </div>
+
+    <!-- 浮动添加按钮 -->
+    <button class="fab" onclick="openAddCustomerModal()">
+        <i class="fas fa-plus"></i>
+    </button>
+
+    <!-- 新增客户模态框 -->
+    <div id="addCustomerModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button class="close-btn" onclick="closeAddCustomerModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+                <h2 id="modalTitle">新增客户</h2>
+                <button class="save-btn" onclick="submitCustomerForm()">保存</button>
+            </div>
+            <form id="customerForm" class="customer-form">
+                <div class="form-group">
+                    <label for="customerName">客户姓名 *</label>
+                    <input type="text" id="customerName" required placeholder="请输入客户姓名">
+                </div>
+
+                <div class="form-group">
+                    <label for="customerPhone">联系电话 *</label>
+                    <input type="tel" id="customerPhone" required placeholder="请输入联系电话">
+                </div>
+
+                <div class="form-group">
+                    <label>意向地址</label>
+                    <div class="tag-input-container">
+                        <div id="addressTags" class="tags-container"></div>
+                        <input type="text" id="addressInput" placeholder="输入地址后按回车添加" onkeypress="handleAddressInput(event)">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="budget">预算范围</label>
+                    <input type="text" id="budget" placeholder="例：3000-5000元/月">
+                </div>
+
+                <div class="form-group">
+                    <label for="status">客户状态</label>
+                    <select id="status">
+                        <option value="意向">意向</option>
+                        <option value="跟进中">跟进中</option>
+                        <option value="已租">已租</option>
+                        <option value="合作">合作</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="remark">备注信息</label>
+                    <textarea id="remark" rows="3" placeholder="客户需求、偏好等备注信息"></textarea>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 跟进记录模态框 -->
+    <div id="followUpModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button class="close-btn" onclick="closeFollowUpModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+                <h2>跟进记录</h2>
+                <button class="save-btn" onclick="addViewRecord()">+1带看</button>
+            </div>
+            <div class="follow-up-content">
+                <div class="customer-info">
+                    <h3 id="followUpCustomerName"></h3>
+                    <div class="view-stats">
+                        <span>带看次数: </span>
+                        <span id="viewCount" class="count-badge">0</span>
+                    </div>
+                </div>
+                <div class="follow-up-history">
+                    <h4>跟进历史</h4>
+                    <div id="followUpHistory" class="history-list">
+                        <!-- 跟进历史记录 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 状态筛选下拉菜单 -->
+    <div id="statusDropdown" class="dropdown-menu">
+        <div class="dropdown-item active" onclick="setStatusFilter('')">全部状态</div>
+        <div class="dropdown-item" onclick="setStatusFilter('意向')">意向</div>
+        <div class="dropdown-item" onclick="setStatusFilter('跟进中')">跟进中</div>
+        <div class="dropdown-item" onclick="setStatusFilter('已租')">已租</div>
+        <div class="dropdown-item" onclick="setStatusFilter('合作')">合作</div>
+    </div>
+
+    <!-- 更多操作菜单 -->
+    <div id="moreOptionsMenu" class="dropdown-menu" style="right: 16px; left: auto;">
+        <div class="dropdown-item" onclick="clearAllData()">
+            <i class="fas fa-trash"></i> 清空所有数据
+        </div>
+        <div class="dropdown-item" onclick="importData()">
+            <i class="fas fa-upload"></i> 导入数据
+        </div>
+        <div class="dropdown-item" onclick="showAbout()">
+            <i class="fas fa-info-circle"></i> 关于系统
+        </div>
+    </div>
+
+    <!-- 删除确认弹窗 -->
+    <div id="deleteConfirmModal" class="confirm-modal">
+        <div class="confirm-modal-content">
+            <div class="confirm-title">删除客户</div>
+            <div class="confirm-message">确定要删除这个客户吗？删除后无法恢复。</div>
+            <div class="confirm-actions">
+                <button class="confirm-btn cancel-btn" onclick="closeDeleteConfirm()">取消</button>
+                <button class="confirm-btn confirm-btn-danger" onclick="confirmDeleteCustomer()">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 隐藏的文件输入 -->
+    <input type="file" id="fileInput" accept=".json" style="display: none;" onchange="handleFileImport(event)">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
